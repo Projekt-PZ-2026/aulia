@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "Aulia",
+    "slug": "mobile",
+    "version": "1.0.0",
+    "scheme": "aulia",
+    "orientation": "portrait",
+    "plugins": ["expo-router"]
+  }
+}

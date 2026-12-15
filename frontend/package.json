@@ -1,7 +1,7 @@
 {
   "name": "aulia",
   "private": true,
-  "packageManager": "pnpm@12.18.0",
+  "packageManager": "pnpm@12.29.0",
   "scripts": {
     "dev": "turbo run dev",
     "generate": "turbo run generate",
@@ -13,7 +13,7 @@
     "format:check": "prettier --check ."
   },
   "devDependencies": {
-    "prettier": "3.10.0",
-    "turbo": "2.11.11"
+    "prettier": "3.10.3",
+    "turbo": "2.11.14"
   }
 }

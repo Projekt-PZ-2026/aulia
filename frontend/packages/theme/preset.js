@@ -2,22 +2,22 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        background: "#ffffff",
-        foreground: "#0f172a",
+        background: "#f5f2f8",
+        foreground: "#40304f",
         primary: {
-          DEFAULT: "#1d4ed8",
-          foreground: "#f8fafc",
+          DEFAULT: "#40304f",
+          foreground: "#ffffff",
         },
         secondary: {
-          DEFAULT: "#f1f5f9",
-          foreground: "#0f172a",
+          DEFAULT: "#e6dded",
+          foreground: "#40304f",
         },
         muted: {
-          DEFAULT: "#f1f5f9",
-          foreground: "#64748b",
+          DEFAULT: "#e6dded",
+          foreground: "#40304f",
         },
         destructive: "#dc2626",
-        border: "#e2e8f0",
+        border: "#a995b8",
       },
     },
   },

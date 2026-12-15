@@ -1,13 +1,15 @@
 rootProject.name = "aulia"
 
+include("core:shared")
 include("core:identity")
-include("core:organization")
-include("core:schedule")
-include("core:attendance")
-include("core:assessment")
-include("core:communication")
-include("core:audit")
+include("core:organizations")
+include("core:listings")
+include("core:enrollment")
+include("core:reviews")
+include("core:moderation")
 include("core:notifications")
+include("core:promotion")
+include("core:analytics")
 include("app")
 
 dependencyResolutionManagement {

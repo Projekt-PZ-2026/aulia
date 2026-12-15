@@ -5,9 +5,18 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/aulia}
     username: aulia_app
     password: ${APP_DB_PASSWORD:aulia_app}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
   flyway:
     user: ${POSTGRES_USER:aulia}
     password: ${POSTGRES_PASSWORD:aulia}
+  modulith:
+    events:
+      jdbc:
+        schema-initialization:
+          enabled: false
 
 management:
   endpoints:

@@ -16,6 +16,10 @@
 - Jeden commit to jedna logiczna zmiana. Bez commitów z nazwa typu poprawki czy w.i.p. w gotowym PR (można je zsquashować).
 
 ## Pull requesty
+- Tytuł PR w formacie `typ(obszar): opis`, np. `feat(api): logowanie i tokeny` albo `fix(mobile): crash przy starcie`. Sprawdza to CI.
+  - typ: `feat`, `fix`, `docs`, `refactor`, `test`, `ci`, `chore`
+  - obszar (wymagany): `api`, `mobile`, `web`, `infra`, `design`, `docs`
+  - opis po polsku, nie może być pusty
 - W opisie zawsze dodajemy `Closes #numer`, numer to zadanie.
 - PR powinien być mały. najlepiej jedno zadanie, do kilkuset linii zmian.
 - Wymagane przed merge:

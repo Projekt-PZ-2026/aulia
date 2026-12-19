@@ -15,3 +15,22 @@ jobs:
       - uses: amannn/action-semantic-pull-request@v6
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            docs
+            refactor
+            test
+            ci
+            chore
+          requireScope: true
+          scopes: |
+            api
+            mobile
+            web
+            infra
+            design
+            docs
+          subjectPattern: ^\S.*$
+          subjectPatternError: Opis po dwukropku nie może być pusty.

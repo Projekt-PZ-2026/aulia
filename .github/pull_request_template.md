@@ -1,7 +1,13 @@
-## What
+Closes #
 
-## Why
+## Co się zmienia
+- 
 
-## How to test
+## Jak przetestować
+1. 
 
-## Screenshots
+## Lista kontrolna
+- [ ] testy przechodzą lokalnie
+- [ ] kontrakt OpenAPI zaktualizowany (jeśli zmienia się API)
+- [ ] nowa migracja bazy (jeśli zmienia się baza)
+- [ ] dokumentacja w docs/ aktualna

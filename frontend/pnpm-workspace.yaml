@@ -1,6 +1,9 @@
 packages:
   - apps/*
   - packages/*
+overrides:
+  ws@7: ^7.5.14
+  ws@8: ^8.23.0
 allowBuilds:
   esbuild: false
 minimumReleaseAgeExclude:

@@ -14,7 +14,7 @@
   "devDependencies": {
     "@aulia/config": "workspace:*",
     "eslint": "10.17.0",
-    "orval": "8.53.0",
+    "orval": "8.55.0",
     "typescript": "6.0.3"
   }
 }

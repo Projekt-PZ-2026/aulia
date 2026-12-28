@@ -2,10 +2,24 @@ openapi: 3.1.0
 info:
   title: Aulia
   version: 0.1.0
+  description: API platformy Aulia.pl
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+tags:
+  - name: System
+    description: Health and connectivity checks
+  - name: Auth
+    description: Registration, email verification, authentication, token refresh, logout, and password reset
+  - name: Account
+    description: Authenticated user profile and onboarding intents
 paths:
   /api/ping:
     get:
+      tags:
+        - System
       operationId: getPing
+      summary: Health check
       responses:
         "200":
           description: Backend is up
@@ -13,7 +27,428 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Ping"
+
+  /api/auth/register:
+    post:
+      tags:
+        - Auth
+      operationId: register
+      summary: Register a new adult account
+      description: Creates a new user account in PENDING_EMAIL status, records required consents, and optionally stores initial user intents.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: Account created, email verification required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /api/auth/verify-email:
+    post:
+      tags:
+        - Auth
+      operationId: verifyEmail
+      summary: Confirm user email address
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyEmailRequest"
+      responses:
+        "204":
+          description: Email address verified successfully
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "410":
+          $ref: "#/components/responses/VerificationTokenGone"
+
+  /api/auth/resend-verification:
+    post:
+      tags:
+        - Auth
+      operationId: resendVerificationEmail
+      summary: Resend email verification message
+      description: Triggers a new verification email if an unverified account exists for the given address. Always returns 204 to avoid account enumeration.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailRequest"
+      responses:
+        "204":
+          description: Verification email request accepted
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /api/auth/login:
+    post:
+      tags:
+        - Auth
+      operationId: login
+      summary: Authenticate with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Authenticated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthTokensResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/InvalidCredentials"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /api/auth/refresh:
+    post:
+      tags:
+        - Auth
+      operationId: refreshToken
+      summary: Refresh access and refresh tokens
+      description: Exchanges a valid refresh token for a new access token and a rotated refresh token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshTokenRequest"
+      responses:
+        "200":
+          description: Tokens refreshed successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthTokensResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/InvalidRefreshToken"
+
+  /api/auth/logout:
+    post:
+      tags:
+        - Auth
+      operationId: logout
+      summary: Log out and revoke refresh token
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LogoutRequest"
+      responses:
+        "204":
+          description: Logged out successfully
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/auth/password-reset/request:
+    post:
+      tags:
+        - Auth
+      operationId: requestPasswordReset
+      summary: Request a password reset email
+      description: Sends a password reset link if an account exists for the given address. Always returns 204 to avoid account enumeration.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailRequest"
+      responses:
+        "204":
+          description: Password reset request accepted
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /api/auth/password-reset/confirm:
+    post:
+      tags:
+        - Auth
+      operationId: confirmPasswordReset
+      summary: Set a new password using a reset token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConfirmPasswordResetRequest"
+      responses:
+        "204":
+          description: Password updated successfully
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "410":
+          $ref: "#/components/responses/PasswordResetTokenGone"
+
+  /api/me:
+    get:
+      tags:
+        - Account
+      operationId: getMe
+      summary: Get authenticated user profile
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Authenticated user profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    patch:
+      tags:
+        - Account
+      operationId: updateMe
+      summary: Update authenticated user profile
+      description: Partially updates the authenticated user's profile. Omitting a field leaves it unchanged; sending explicit null for a nullable field clears its value.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMeRequest"
+      responses:
+        "200":
+          description: Updated user profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/me/intents:
+    get:
+      tags:
+        - Account
+      operationId: getMyIntents
+      summary: Get authenticated user intents
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Ordered list of user intents
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserIntentsResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    put:
+      tags:
+        - Account
+      operationId: updateMyIntents
+      summary: Replace authenticated user intents
+      description: Replaces the user's intents with the provided ordered list. Pass an empty list to clear all intents.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserIntentsRequest"
+      responses:
+        "200":
+          description: Updated list of user intents
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserIntentsResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  responses:
+    BadRequest:
+      description: Invalid request or validation error
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+          example:
+            type: https://aulia.pl/problems/validation-error
+            title: Validation failed
+            status: 400
+            detail: One or more fields contain invalid values.
+            instance: /api/auth/register
+            code: VALIDATION_ERROR
+            errors:
+              - field: birthDate
+                code: MIN_AGE_REQUIRED
+                message: User must be at least 18 years old
+    Unauthorized:
+      description: Missing, invalid, or expired access token
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+          example:
+            type: https://aulia.pl/problems/unauthorized
+            title: Unauthorized
+            status: 401
+            detail: Access token is missing, invalid, or expired.
+            instance: /api/me
+            code: TOKEN_INVALID
+    InvalidCredentials:
+      description: Invalid email or password
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+          example:
+            type: https://aulia.pl/problems/invalid-credentials
+            title: Unauthorized
+            status: 401
+            detail: Invalid email or password.
+            instance: /api/auth/login
+            code: INVALID_CREDENTIALS
+    InvalidRefreshToken:
+      description: Refresh token is invalid, expired, or revoked
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+          example:
+            type: https://aulia.pl/problems/invalid-refresh-token
+            title: Unauthorized
+            status: 401
+            detail: Refresh token is invalid, expired, or has been revoked.
+            instance: /api/auth/refresh
+            code: INVALID_REFRESH_TOKEN
+    Forbidden:
+      description: Account is not allowed to authenticate or perform this action
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+          examples:
+            emailNotVerified:
+              summary: Email address not verified
+              value:
+                type: https://aulia.pl/problems/email-not-verified
+                title: Forbidden
+                status: 403
+                detail: Email address must be verified before logging in.
+                instance: /api/auth/login
+                code: EMAIL_NOT_VERIFIED
+            accountSuspended:
+              summary: Account temporarily suspended
+              value:
+                type: https://aulia.pl/problems/account-suspended
+                title: Forbidden
+                status: 403
+                detail: Account is currently suspended.
+                instance: /api/auth/login
+                code: ACCOUNT_SUSPENDED
+            accountBanned:
+              summary: Account permanently banned
+              value:
+                type: https://aulia.pl/problems/account-banned
+                title: Forbidden
+                status: 403
+                detail: Account has been banned.
+                instance: /api/auth/login
+                code: ACCOUNT_BANNED
+    Conflict:
+      description: Resource conflict
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+          example:
+            type: https://aulia.pl/problems/email-already-exists
+            title: Conflict
+            status: 409
+            detail: An account with this email address already exists.
+            instance: /api/auth/register
+            code: EMAIL_ALREADY_EXISTS
+    VerificationTokenGone:
+      description: Email verification token expired or already used
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+          example:
+            type: https://aulia.pl/problems/token-expired
+            title: Gone
+            status: 410
+            detail: The email verification token has expired or has already been used.
+            instance: /api/auth/verify-email
+            code: TOKEN_EXPIRED
+    PasswordResetTokenGone:
+      description: Password reset token expired or already used
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+          example:
+            type: https://aulia.pl/problems/token-expired
+            title: Gone
+            status: 410
+            detail: The password reset token has expired or has already been used.
+            instance: /api/auth/password-reset/confirm
+            code: TOKEN_EXPIRED
+    TooManyRequests:
+      description: Rate limit exceeded
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+          example:
+            type: https://aulia.pl/problems/too-many-requests
+            title: Too Many Requests
+            status: 429
+            detail: Too many requests. Please try again later.
+            instance: /api/auth/login
+            code: RATE_LIMIT_EXCEEDED
+
   schemas:
     Ping:
       type: object
@@ -23,6 +458,531 @@ components:
       properties:
         status:
           type: string
+          example: ok
         time:
           type: string
           format: date-time
+          example: "2026-04-20T12:00:00Z"
+
+    PlatformRole:
+      type: string
+      enum:
+        - USER
+        - MODERATOR
+        - ADMIN
+
+    UserStatus:
+      type: string
+      enum:
+        - PENDING_EMAIL
+        - ACTIVE
+        - SUSPENDED
+        - BANNED
+        - DELETED
+
+    UserIntentType:
+      type: string
+      enum:
+        - FOR_CHILD
+        - FOR_MYSELF
+        - TEACHING
+        - SCHOOL_STAFF
+        - ORG_STAFF
+
+    ConsentType:
+      type: string
+      enum:
+        - TERMS
+        - PRIVACY_POLICY
+        - GUARDIAN_DECLARATION
+        - MARKETING_EMAIL
+        - BACKGROUND_CHECK_PROCESSING
+
+    ConsentGrant:
+      type: object
+      required:
+        - type
+        - version
+      properties:
+        type:
+          $ref: "#/components/schemas/ConsentType"
+        version:
+          type: string
+          minLength: 1
+          maxLength: 20
+          example: "2026-01"
+
+    RegisterRequest:
+      type: object
+      required:
+        - email
+        - password
+        - firstName
+        - lastName
+        - birthDate
+        - consents
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          example: anna.kowalska@example.com
+        password:
+          type: string
+          format: password
+          minLength: 12
+          maxLength: 128
+          example: BezpieczneHaslo2026!
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 80
+          example: Anna
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 80
+          example: Kowalska
+        displayName:
+          type:
+            - string
+            - "null"
+          maxLength: 80
+          example: Anna K.
+        birthDate:
+          type: string
+          format: date
+          description: Must indicate an adult (at least 18 years old).
+          example: "1990-05-15"
+        phone:
+          type:
+            - string
+            - "null"
+          maxLength: 20
+          example: "+48600100200"
+        city:
+          type:
+            - string
+            - "null"
+          maxLength: 100
+          example: Kraków
+        defaultAreaLat:
+          type:
+            - number
+            - "null"
+          minimum: -90
+          maximum: 90
+          example: 50.06
+        defaultAreaLon:
+          type:
+            - number
+            - "null"
+          minimum: -180
+          maximum: 180
+          example: 19.94
+        consents:
+          type: array
+          minItems: 2
+          description: Must include TERMS and PRIVACY_POLICY.
+          items:
+            $ref: "#/components/schemas/ConsentGrant"
+          example:
+            - type: TERMS
+              version: "2026-01"
+            - type: PRIVACY_POLICY
+              version: "2026-01"
+        intents:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: "#/components/schemas/UserIntentType"
+          example:
+            - FOR_CHILD
+            - FOR_MYSELF
+
+    VerifyEmailRequest:
+      type: object
+      required:
+        - token
+      properties:
+        token:
+          type: string
+          minLength: 1
+          example: "eyJhbGciOiJIUzI1NiJ9.verify-token-example"
+
+    EmailRequest:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          example: anna.kowalska@example.com
+
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          example: anna.kowalska@example.com
+        password:
+          type: string
+          format: password
+          minLength: 1
+          maxLength: 128
+          example: BezpieczneHaslo2026!
+        deviceName:
+          type:
+            - string
+            - "null"
+          maxLength: 100
+          example: Pixel 9
+
+    RefreshTokenRequest:
+      type: object
+      required:
+        - refreshToken
+      properties:
+        refreshToken:
+          type: string
+          minLength: 1
+          example: "rt_9f86d081884c7d659a2feaa0c55ad015"
+        deviceName:
+          type:
+            - string
+            - "null"
+          maxLength: 100
+          example: Pixel 9
+
+    LogoutRequest:
+      type: object
+      required:
+        - refreshToken
+      properties:
+        refreshToken:
+          type: string
+          minLength: 1
+          example: "rt_9f86d081884c7d659a2feaa0c55ad015"
+        allDevices:
+          type: boolean
+          default: false
+          description: When true, revokes all active refresh tokens for the authenticated user.
+
+    ConfirmPasswordResetRequest:
+      type: object
+      required:
+        - token
+        - newPassword
+      properties:
+        token:
+          type: string
+          minLength: 1
+          example: "reset-token-example-12345"
+        newPassword:
+          type: string
+          format: password
+          minLength: 12
+          maxLength: 128
+          example: NoweBezpieczneHaslo2026!
+
+    AuthTokensResponse:
+      type: object
+      required:
+        - accessToken
+        - refreshToken
+        - tokenType
+        - expiresIn
+        - user
+      properties:
+        accessToken:
+          type: string
+          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.example.signature"
+        refreshToken:
+          type: string
+          example: "rt_9f86d081884c7d659a2feaa0c55ad015"
+        tokenType:
+          type: string
+          enum:
+            - Bearer
+          example: Bearer
+        expiresIn:
+          type: integer
+          format: int32
+          description: Access token lifetime in seconds.
+          example: 900
+        user:
+          $ref: "#/components/schemas/UserProfile"
+
+    UserProfile:
+      type: object
+      required:
+        - id
+        - email
+        - firstName
+        - lastName
+        - displayName
+        - birthDate
+        - phone
+        - bio
+        - avatarFileId
+        - city
+        - defaultAreaLat
+        - defaultAreaLon
+        - platformRole
+        - status
+        - emailVerifiedAt
+        - totpEnabled
+        - lastLoginAt
+        - createdAt
+        - updatedAt
+        - intents
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        email:
+          type: string
+          format: email
+          example: anna.kowalska@example.com
+        firstName:
+          type: string
+          example: Anna
+        lastName:
+          type: string
+          example: Kowalska
+        displayName:
+          type:
+            - string
+            - "null"
+          example: Anna K.
+        birthDate:
+          type: string
+          format: date
+          example: "1990-05-15"
+        phone:
+          type:
+            - string
+            - "null"
+          example: "+48600100200"
+        bio:
+          type:
+            - string
+            - "null"
+          example: Mama dwójki dzieci, szukam zajęć muzycznych i sportowych.
+        avatarFileId:
+          type:
+            - string
+            - "null"
+          format: uuid
+          example: null
+        city:
+          type:
+            - string
+            - "null"
+          example: Kraków
+        defaultAreaLat:
+          type:
+            - number
+            - "null"
+          example: 50.06
+        defaultAreaLon:
+          type:
+            - number
+            - "null"
+          example: 19.94
+        platformRole:
+          $ref: "#/components/schemas/PlatformRole"
+        status:
+          $ref: "#/components/schemas/UserStatus"
+        emailVerifiedAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+          example: "2026-04-20T12:05:00Z"
+        totpEnabled:
+          type: boolean
+          example: false
+        lastLoginAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+          example: "2026-04-20T12:10:00Z"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-04-20T12:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2026-04-20T12:10:00Z"
+        intents:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: "#/components/schemas/UserIntentType"
+          example:
+            - FOR_CHILD
+
+    UpdateMeRequest:
+      type: object
+      description: Partial profile update payload. Omitted fields remain unchanged; explicit null clears the field value where nullable.
+      properties:
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 80
+          example: Anna
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 80
+          example: Kowalska
+        displayName:
+          type:
+            - string
+            - "null"
+          maxLength: 80
+          example: Anna K.
+        phone:
+          type:
+            - string
+            - "null"
+          maxLength: 20
+          example: "+48600100200"
+        bio:
+          type:
+            - string
+            - "null"
+          maxLength: 2000
+          example: Mama dwójki dzieci, szukam zajęć muzycznych.
+        avatarFileId:
+          type:
+            - string
+            - "null"
+          format: uuid
+          example: null
+        city:
+          type:
+            - string
+            - "null"
+          maxLength: 100
+          example: Kraków
+        defaultAreaLat:
+          type:
+            - number
+            - "null"
+          minimum: -90
+          maximum: 90
+          example: 50.06
+        defaultAreaLon:
+          type:
+            - number
+            - "null"
+          minimum: -180
+          maximum: 180
+          example: 19.94
+
+    UserIntentsResponse:
+      type: object
+      required:
+        - intents
+      properties:
+        intents:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: "#/components/schemas/UserIntentType"
+          example:
+            - FOR_CHILD
+            - FOR_MYSELF
+
+    UpdateUserIntentsRequest:
+      type: object
+      required:
+        - intents
+      properties:
+        intents:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: "#/components/schemas/UserIntentType"
+          example:
+            - FOR_CHILD
+            - TEACHING
+
+    ErrorCode:
+      type: string
+      description: Machine-readable error code for client-side localization.
+      enum:
+        - VALIDATION_ERROR
+        - UNDERAGE_USER
+        - MISSING_REQUIRED_CONSENTS
+        - EMAIL_ALREADY_EXISTS
+        - INVALID_CREDENTIALS
+        - INVALID_REFRESH_TOKEN
+        - TOKEN_INVALID
+        - TOKEN_EXPIRED
+        - EMAIL_NOT_VERIFIED
+        - ACCOUNT_SUSPENDED
+        - ACCOUNT_BANNED
+        - RATE_LIMIT_EXCEEDED
+
+    ProblemDetail:
+      type: object
+      description: RFC 9457 Problem Details for HTTP APIs.
+      required:
+        - type
+        - title
+        - status
+      properties:
+        type:
+          type: string
+          format: uri
+          example: https://aulia.pl/problems/validation-error
+        title:
+          type: string
+          example: Validation failed
+        status:
+          type: integer
+          format: int32
+          example: 400
+        detail:
+          type: string
+          example: One or more fields contain invalid values.
+        instance:
+          type: string
+          example: /api/auth/register
+        code:
+          $ref: "#/components/schemas/ErrorCode"
+        errors:
+          type: array
+          description: Field-level validation errors.
+          items:
+            $ref: "#/components/schemas/FieldError"
+
+    FieldError:
+      type: object
+      required:
+        - field
+        - code
+        - message
+      properties:
+        field:
+          type: string
+          example: birthDate
+        code:
+          type: string
+          example: MIN_AGE_REQUIRED
+        message:
+          type: string
+          example: User must be at least 18 years old
